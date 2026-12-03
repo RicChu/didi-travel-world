@@ -388,6 +388,11 @@ footer b{color:var(--teal);letter-spacing:.14em}
 @media (prefers-reduced-motion:reduce){.map-svg .route{transition:none!important}}
 /* 日期選擇和當日標題都在上方地圖裡，下面只留時間軸 */
 .map-wrap{position:relative}
+#mapSvg{touch-action:pan-y}
+.map-zoom{position:absolute;right:6px;bottom:6px;display:flex;gap:4px;z-index:3}
+.map-zoom button{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:rgba(255,255,255,.92);border:1px solid rgba(30,50,80,.15);box-shadow:0 2px 8px rgba(20,40,70,.12);color:var(--ink);font-size:1rem;font-weight:700}
+.map-zoom button:active{background:#fff}
+.map-hint{position:absolute;left:50%;top:6px;transform:translateX(-50%);transition:opacity .6s;font-size:.7rem;color:var(--muted);background:rgba(255,255,255,.75);padding:3px 8px;border-radius:999px;pointer-events:none}
 .map-svg .city,.map-svg .stopno,.map-svg .hub{cursor:pointer}
 .map-svg .city:hover text{fill:var(--terra)}
 .spot{position:absolute;z-index:3;width:240px;overflow:hidden;border-radius:14px;background:#fff;box-shadow:0 14px 36px rgba(31,61,90,.22);border:1px solid rgba(31,61,90,.1)}
@@ -787,7 +792,7 @@ var PTS={
   SHO:['昭和新山',140.86,42.54,-8,16,'end'],
   TOY:['洞爺湖',140.85,42.60,-10,-8,'end'],
   SNW:['雪地摩托',140.90,42.66,10,-4,'start'],
-  MON:['紋別・破冰船',143.36,44.35,10,-8,'start'],
+  MON:['紋別・破冰船',143.36,44.35,-8,-8,'end'],
   SOU:['層雲峽冰瀑祭',142.95,43.72,10,4,'start'],
   DAI:['頭大佛',141.37,42.93,10,12,'start']
 };
@@ -880,15 +885,48 @@ function arc(a,b,bend){
 }
 function txt(parent,attrs,words){var t=sv('text',attrs);t.textContent=words;parent.appendChild(t);return t;}
 function pickDay(i){ if(i<0||i===MAPDAY&&i>=0){ drawMap(-1); return; } select(i,{}); }
-function drawMap(day){
-  MAPDAY=day; hideSpot();
-  var w=mapSvg.getBoundingClientRect().width||760, small=w<600;
-  /* 手機上放大到行程會經過的區域，日期卡片排到地圖下方；電腦上看整個北海道，卡片圍在地圖四周 */
+/* ===== 地圖視角：手機上可以雙指縮放、拖曳，選某天時自動放大到那天的路線 ===== */
+var VIEW=null, SMALL=false;
+function baseView(small){
   var a=mp(139.95,44.6), b=mp(144.4,42.25);
-  var vb=small?[a[0],a[1],b[0]-a[0],b[1]-a[1]]:[0,0,760,700];
+  return small?[a[0],a[1],b[0]-a[0],b[1]-a[1]]:[0,0,760,700];
+}
+function clampView(v){
+  var B=baseView(true), ar=B[3]/B[2];
+  var w=Math.max(70,Math.min(v[2],B[2])), h=w*ar;
+  var x=Math.max(0,Math.min(v[0],760-w)), y=Math.max(0,Math.min(v[1],700-h));
+  return [x,y,w,h];
+}
+function fitView(day,sw){
+  var B=baseView(true);
+  if(day<0) return B.slice();
+  var cs=ROUTES[day].stops.slice(); if(cs.indexOf('SPK')<0) cs.push('SPK');
+  var x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  cs.forEach(function(c){var q=mp(PTS[c][1],PTS[c][2]);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);});
+  var ar=B[3]/B[2], vw=x1-x0+40;
+  /* 留邊：左右各 50px、右邊多留給地名，上下各 40px（螢幕像素換算成地圖單位） */
+  for(var i=0;i<3;i++){ var k=vw/sw; vw=Math.max(x1-x0+190*k,(y1-y0+90*k)/ar,150); }
+  vw=Math.min(vw,B[2]);
+  var k2=vw/sw, cx=(x0+x1)/2+45*k2, cy=(y0+y1)/2;
+  return clampView([cx-vw/2,cy-vw*ar/2,vw,vw*ar]);
+}
+function drawMap(day,keep){
+  MAPDAY=day; hideSpot();
+  var w=mapSvg.getBoundingClientRect().width||760;
+  SMALL=w<600;
+  /* 手機：看那天路線經過的區域，日期卡片排到地圖下方；電腦：看整個北海道，卡片圍在地圖四周 */
+  if(!SMALL) VIEW=baseView(false);
+  else if(!(keep&&VIEW)) VIEW=fitView(day,w);
+  renderMap(true);
+  renderCap(day);
+}
+function renderMap(animate){
+  var day=MAPDAY, small=SMALL, w=mapSvg.getBoundingClientRect().width||760;
+  var vb=VIEW;
   mapSvg.setAttribute('viewBox',vb.join(' '));
-  var z=Math.min(vb[2]/w,1.9);   /* 讓字和點在螢幕上維持固定大小 */
+  var z=Math.min(vb[2]/w,1.9);   /* 讓字和點在螢幕上維持固定大小，放大地圖時字不會跟著變大 */
   mapSvg.style.fontSize=(12.5*z)+'px';
+  zoomUI();
   while(mapSvg.firstChild) mapSvg.removeChild(mapSvg.firstChild);
   mapSvg.appendChild(sv('path',{'class':'land',d:'M'+COAST.map(function(p){return mp(p[0],p[1]).join(',');}).join('L')+'Z','stroke-width':1.2*z}));
   var rq=mp(141.24,45.18); mapSvg.appendChild(sv('circle',{'class':'land',cx:rq[0],cy:rq[1],r:9,'stroke-width':1.2*z}));
@@ -920,7 +958,7 @@ function drawMap(day){
       var back=(R.stops[j]==='SPK'&&j===P.length-1&&R.stops.length>2);
       var p=sv('path',{'class':'route'+(back?' back':''),d:arc(P[j-1],P[j],.12),'stroke-width':2.8*z});
       mapSvg.appendChild(p);
-      if(!back&&!RM){
+      if(animate&&!back&&!RM){
         var L=p.getTotalLength();
         p.style.strokeDasharray=L; p.style.strokeDashoffset=L;
         p.getBoundingClientRect();
@@ -939,7 +977,10 @@ function drawMap(day){
     var q=mp(PTS[c][1],PTS[c][2]), on=day>=0&&used[c];
     var g=sv('g',{'class':'city'+(on?' on':''),'data-spot':c});
     g.appendChild(sv('circle',{cx:q[0],cy:q[1],r:(on?4.5:3.2)*z}));
-    txt(g,{x:q[0]+PTS[c][3]*z,y:q[1]+PTS[c][4]*z,'text-anchor':PTS[c][5]},PTS[c][0]);
+    var dx=PTS[c][3], dy=PTS[c][4];
+    /* 有編號圓圈的點，地名再往外推一點，不要被圓圈蓋住 */
+    if(on){ if(PTS[c][5]==='middle') dy+=(dy<0?-5:5); else dx+=(dx<0?-7:7); }
+    txt(g,{x:q[0]+dx*z,y:q[1]+dy*z,'text-anchor':PTS[c][5]},PTS[c][0]);
     mapSvg.appendChild(g);
   }
   /* 停靠順序編號（札幌是據點，不編號） */
@@ -979,6 +1020,8 @@ function drawMap(day){
     mapSvg.appendChild(all);
   }
 
+}
+function renderCap(day){
   /* 右側說明 */
   var h='';
   if(day<0){
@@ -1013,6 +1056,54 @@ function drawMap(day){
   var ds=mapDays.children;
   for(var x=0;x<ds.length;x++) ds[x].classList.toggle('on',+ds[x].getAttribute('data-pick')===day);
 }
+/* 縮放按鈕與雙指手勢（只在手機版開） */
+var zoomBox=document.createElement('div');
+zoomBox.className='map-zoom'; zoomBox.hidden=true;
+zoomBox.innerHTML='<button type="button" data-z="in" aria-label="放大">＋</button><button type="button" data-z="out" aria-label="縮小">－</button><button type="button" data-z="fit" aria-label="回到這天的範圍">⤢</button>';
+mapWrap.appendChild(zoomBox);
+var zoomHint=document.createElement('div'); zoomHint.className='map-hint'; zoomHint.textContent='雙指縮放・拖曳地圖'; zoomHint.hidden=true;
+mapWrap.appendChild(zoomHint);
+var hintState=0; /* 0 還沒顯示、1 顯示中、2 已收起 */
+function zoomUI(){
+  zoomBox.hidden=!SMALL;
+  if(!SMALL){ zoomHint.hidden=true; return; }
+  if(hintState===0){ hintState=1; zoomHint.hidden=false; setTimeout(function(){ zoomHint.style.opacity=0; setTimeout(function(){ zoomHint.hidden=true; hintState=2; },700); },4000); }
+  else if(hintState===2) zoomHint.hidden=true;
+}
+var zRaf=0;
+function zRender(){ if(zRaf) return; zRaf=requestAnimationFrame(function(){ zRaf=0; renderMap(false); }); }
+function zoomBy(f){
+  hideSpot();
+  var cx=VIEW[0]+VIEW[2]/2, cy=VIEW[1]+VIEW[3]/2, w=VIEW[2]/f;
+  VIEW=clampView([cx-w/2,cy-w*VIEW[3]/VIEW[2]/2,w,0]); zRender();
+}
+zoomBox.addEventListener('click',function(e){
+  var b=e.target.closest('[data-z]'); if(!b) return; e.stopPropagation();
+  var t=b.getAttribute('data-z');
+  if(t==='in') zoomBy(1.5); else if(t==='out') zoomBy(1/1.5);
+  else { VIEW=fitView(MAPDAY,mapSvg.getBoundingClientRect().width); zRender(); }
+});
+(function(){
+  var g=null;
+  function mid(t){ return [(t[0].clientX+t[1].clientX)/2,(t[0].clientY+t[1].clientY)/2]; }
+  function dist(t){ return Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY); }
+  mapSvg.addEventListener('touchstart',function(e){
+    if(!SMALL||e.touches.length!==2){ g=null; return; }
+    hideSpot(); zoomHint.hidden=true; hintState=2;
+    g={m:mid(e.touches),d:dist(e.touches),v:VIEW.slice()};
+  },{passive:true});
+  mapSvg.addEventListener('touchmove',function(e){
+    if(!g||e.touches.length!==2) return;
+    e.preventDefault();
+    var r=mapSvg.getBoundingClientRect(), m=mid(e.touches), f=dist(e.touches)/g.d;
+    var w=g.v[2]/f, ar=g.v[3]/g.v[2];
+    var px=g.v[0]+(g.m[0]-r.left)/r.width*g.v[2], py=g.v[1]+(g.m[1]-r.top)/r.height*g.v[3];
+    w=Math.max(70,Math.min(w,baseView(true)[2]));
+    VIEW=clampView([px-(m[0]-r.left)/r.width*w, py-(m[1]-r.top)/r.height*w*ar, w, 0]);
+    zRender();
+  },{passive:false});
+  mapSvg.addEventListener('touchend',function(e){ if(e.touches.length<2) g=null; },{passive:true});
+})();
 (function(){
   var h='<button class="map-day" type="button" data-pick="-1"><small>OVERVIEW</small><span>全覽</span></button>';
   for(var i=0;i<DATA.length;i++)
