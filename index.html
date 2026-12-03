@@ -129,6 +129,12 @@ body::after{
     url('img/huadong-cover.jpg') center 58%/cover no-repeat,
     linear-gradient(135deg,#0c2e1e 0%,#154535 45%,#0c2e44 100%);
 }
+.bg-hokkaido{
+  background:
+    linear-gradient(135deg,rgba(14,30,52,.30) 0%,rgba(36,74,110,.10) 50%,rgba(192,85,58,.26) 100%),
+    url('img/hokkaido-cover.jpg') center 55%/cover no-repeat,
+    linear-gradient(135deg,#0e1e34 0%,#244a6e 55%,#8fb1cc 100%);
+}
 .bg-nantou{
   background:
     linear-gradient(135deg,rgba(14,42,54,.30) 0%,rgba(31,75,87,.10) 50%,rgba(22,62,58,.30) 100%),
@@ -430,6 +436,48 @@ body::after{
   </div>
 </section>
 
+<!-- ── 即將出發 ── -->
+<div class="section-wrap">
+  <div class="section-label upcoming">
+    <span class="section-label-text upcoming">即將出發</span>
+    <div class="section-label-line"></div>
+  </div>
+</div>
+
+<div class="trips-grid">
+
+  <!-- 北海道 — 計劃中 -->
+  <a class="trip-card" href="./hokkaido/index.html">
+    <div class="trip-card-hero">
+      <div class="trip-card-hero-bg bg-hokkaido"></div>
+      <div class="trip-card-overlay"></div>
+      <span class="trip-card-badge">七天六夜</span>
+      <span class="trip-card-year">2027 · 2月</span>
+    </div>
+    <div class="trip-card-body">
+      <div class="trip-card-top">
+        <div class="trip-meta">
+          <span class="trip-country">Japan · Hokkaido</span>
+          <span class="trip-name">北海道</span>
+          <span class="trip-dates">2027 / 02 / 07 — 02 / 13</span>
+        </div>
+        <div class="arrow-btn">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5h9M7.5 2.5l4 4-4 4"/></svg>
+        </div>
+      </div>
+      <div class="trip-tags">
+        <span class="trip-tag">札幌雪祭</span>
+        <span class="trip-tag">富良野・美瑛</span>
+        <span class="trip-tag">登別</span>
+        <span class="trip-tag">紋別破冰船</span>
+        <span class="trip-tag">小樽</span>
+      </div>
+      <p class="trip-desc">過年的北海道七日，6 晚都住札幌：雪祭點燈、精靈露台的小木屋、登別地獄谷、鄂霍次克海的破冰船，最後在小樽的雪燈之路散步。</p>
+    </div>
+  </a>
+
+</div>
+
 <!-- ── 已完成 ── -->
 <div class="section-wrap">
   <div class="section-label completed">
@@ -666,7 +714,8 @@ body::after{
 /* ── 足跡地圖 ──
    新增旅行時：在 COUNTRIES 補國家（code 對應地圖 path 的 data-c）與城市座標，
    trips 是 [名稱, 出發年月, 行程頁, 天數, 降落機場經緯度]；國內旅行不填機場就不畫航線。
-   status:'plan' 表示還沒出發。航線、統計數字都從這裡自動算出來。 */
+   status:'plan' 表示整個國家還沒去過；已去過的國家裡還沒出發的那一趟，在 trips 第 6 欄、城市第 4 欄填 'plan'。
+   航線、統計數字都從這裡自動算出來。 */
 var HOME=[121.23,25.08];   /* 桃園機場：所有航線的起點 */
 var COUNTRIES=[
   {code:'TW', flag:'🇹🇼', name:'台灣', en:'Taiwan', at:[121.0,23.7], pin:[34,6],
@@ -674,8 +723,11 @@ var COUNTRIES=[
    trips:[['花東縱谷','2026.07','./huadong/index.html',4]]},
   {code:'JP', flag:'🇯🇵', name:'日本', en:'Japan', at:[136.5,35.5], pin:[30,-26],
    cities:[['福岡',130.40,33.59],['由布院',131.37,33.26],['熊本',130.71,32.80],['阿蘇',131.08,32.88],['高千穗',131.31,32.71],
-           ['京都',135.77,35.01],['宇治',135.80,34.89],['天橋立',135.19,35.57],['大阪',135.50,34.69]],
-   trips:[['九州','2025.04','./kyushu/index.html',7,[130.45,33.59]],['京都・大阪','2026.03','./kansai/index.html',7,[135.24,34.43]]]},
+           ['京都',135.77,35.01],['宇治',135.80,34.89],['天橋立',135.19,35.57],['大阪',135.50,34.69],
+           ['札幌',141.35,43.06,'plan'],['小樽',141.00,43.19,'plan'],['旭川',142.36,43.77,'plan'],['美瑛',142.47,43.59,'plan'],
+           ['富良野',142.38,43.34,'plan'],['登別',141.15,42.50,'plan'],['洞爺湖',140.85,42.60,'plan'],['紋別',143.35,44.36,'plan'],['層雲峽',142.95,43.72,'plan']],
+   trips:[['九州','2025.04','./kyushu/index.html',7,[130.45,33.59]],['京都・大阪','2026.03','./kansai/index.html',7,[135.24,34.43]],
+          ['北海道','2027.02','./hokkaido/index.html',7,[141.69,42.79],'plan']]},
   {code:'TH', flag:'🇹🇭', name:'泰國', en:'Thailand', at:[100.9,13.8], pin:[-30,-16],
    cities:[['曼谷',100.50,13.76],['芭達雅',100.88,12.93]],
    trips:[['曼谷・芭達雅','2025.10','./thailand/index.html',6,[100.75,13.69]]]},
@@ -711,8 +763,8 @@ var COUNTRIES=[
   /* 統計 */
   var nC=0,nCity=0,nTrip=0,nDay=0;
   COUNTRIES.forEach(function(c){ if(c.status!=='plan'){
-    nC++; nCity+=c.cities.length; nTrip+=c.trips.length;
-    c.trips.forEach(function(t){ nDay+=t[3]||0; });
+    nC++; nCity+=c.cities.filter(function(x){return x[3]!=='plan';}).length;
+    c.trips.forEach(function(t){ if(t[5]==='plan') return; nTrip++; nDay+=t[3]||0; });
   } });
   document.getElementById('atlasStats').innerHTML=
     '<div><b>'+nC+'</b><span>個國家</span></div><div><b>'+nCity+'</b><span>座城市</span></div>'
@@ -726,14 +778,15 @@ var COUNTRIES=[
     var plan=c.status==='plan';
     c.trips.forEach(function(t){
       if(!t[4]) return;
+      var tp=plan||t[5]==='plan';
       var b=proj(t[4][0],t[4][1]), dx=b[0]-h0[0], dy=b[1]-h0[1], L=Math.sqrt(dx*dx+dy*dy);
       var nx=-dy/L, ny=dx/L; if(ny>0){nx=-nx;ny=-ny;}
       var bend=Math.min(L*.22,60), cx=(h0[0]+b[0])/2+nx*bend, cy=(h0[1]+b[1])/2+ny*bend;
       var d='M'+h0[0]+','+h0[1]+' Q'+cx+','+cy+' '+b[0]+','+b[1];
-      var r=el('path',{'class':'route'+(plan?' plan':''),'data-c':c.code,d:d});
+      var r=el('path',{'class':'route'+(tp?' plan':''),'data-c':c.code,d:d});
       r.appendChild(el('title',{})).textContent='台灣 → '+t[0];
       routes.appendChild(r);
-      if(!plan) return;
+      if(!tp) return;
       var g=el('g',{'class':'plane'}), inner=el('g',{});
       inner.appendChild(el('path',{d:'M7,0C7,-.8 6,-1 5,-1L1.5,-1L-2,-6L-3.5,-6L-1.5,-1L-4.5,-1L-6,-3L-7,-3L-6,0L-7,3L-6,3L-4.5,1L-1.5,1L-3.5,6L-2,6L1.5,1L5,1C6,1 7,.8 7,0Z'}));
       g.appendChild(inner); routes.appendChild(g); planes.push(inner);
@@ -750,7 +803,7 @@ var COUNTRIES=[
   COUNTRIES.forEach(function(c){
     var plan=c.status==='plan'?' plan':'';
     var dots=c.cities.map(function(ct){
-      var q=proj(ct[1],ct[2]), d=el('circle',{'class':'city'+plan,cx:q[0],cy:q[1]});
+      var q=proj(ct[1],ct[2]), d=el('circle',{'class':'city'+(plan||(ct[3]==='plan'?' plan':'')),cx:q[0],cy:q[1]});
       d.appendChild(el('title',{})).textContent=ct[0];
       marks.appendChild(d); return d;
     });
@@ -770,7 +823,8 @@ var COUNTRIES=[
     var st=document.createElement('button');
     st.type='button'; st.className='stamp'+plan; st.setAttribute('data-c',c.code);
     st.innerHTML='<span class="stamp-flag">'+c.flag+'</span><span><b>'+c.name+'</b> <small>'
-      +(plan?'即將出發':c.trips.length+' 趟')+'</small></span>';
+      +(plan?'即將出發':c.trips.filter(function(x){return x[5]!=='plan';}).length+' 趟'
+       +(c.trips.some(function(x){return x[5]==='plan';})?' · 即將出發':''))+'</small></span>';
     stamps.appendChild(st);
   });
   detail.innerHTML=HINT;
@@ -782,10 +836,10 @@ var COUNTRIES=[
       +'<div class="panel-sub">'+c.en+(plan?' · 即將出發':'')+'</div>'
       +'<div class="panel-name">'+c.name+'</div></div></div>'
       +'<div class="panel-label">'+(plan?'要去的城市':'去過的城市')+' · '+c.cities.length+'</div>'
-      +'<div class="panel-cities">'+c.cities.map(function(x){return '<span>'+x[0]+'</span>';}).join('')+'</div>'
+      +'<div class="panel-cities">'+c.cities.map(function(x){return '<span>'+x[0]+(x[3]==='plan'?' · 即將':'')+'</span>';}).join('')+'</div>'
       +'<div class="panel-label">行程</div>'
       +'<div class="panel-trips">'+c.trips.map(function(x){
-          return '<a href="'+x[2]+'"><span><b>'+x[0]+'</b><small>'+x[1]+'</small></span><i>→</i></a>';
+          return '<a href="'+x[2]+'"><span><b>'+x[0]+'</b><small>'+x[1]+(x[5]==='plan'?' · 即將出發':'')+'</small></span><i>→</i></a>';
         }).join('')+'</div></div>';
   }
 
